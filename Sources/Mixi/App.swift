@@ -12,6 +12,8 @@ final class Mixer: ObservableObject {
     private var taps: [String: AppTap] = [:]
     private var output = defaultOutputUID()
     private var silentSeconds: [String: Int] = [:]
+    /// Apps left alone after hearing nothing from them. Their saved volume stays; moving the slider retries.
+    private var deaf: Set<String> = []
     /// Set once any tap has heard sound, which proves the capture permission is granted.
     private var captureWorks = false
     private var persists = false
@@ -46,7 +48,7 @@ final class Mixer: ObservableObject {
             silentSeconds[app.name, default: 0] += 1
             if silentSeconds[app.name]! >= 5 {
                 silentSeconds[app.name] = 0
-                volumes[app.name] = nil
+                deaf.insert(app.name)
                 taps[app.name] = nil
                 error = text("Дууг барьж чадсангүй. System Settings → Privacy & Security дотор Mixi-д аудио зөвшөөрөл өгнө үү.",
                              "No audio captured. Allow Mixi in System Settings → Privacy & Security (audio recording).")
@@ -64,10 +66,17 @@ final class Mixer: ObservableObject {
         apps.forEach(apply)
     }
 
+    /// The user touched this app's controls, so try again.
+    func change(_ app: AudioApp) {
+        deaf.remove(app.name)
+        error = nil
+        apply(app)
+    }
+
     /// An app at 100% and not muted is left alone: no tap, original playback.
     func apply(_ app: AudioApp) {
         let gain = muted.contains(app.name) ? 0 : volumes[app.name] ?? 1
-        guard gain < 1, let output else { taps[app.name] = nil; return }
+        guard gain < 1, !deaf.contains(app.name), let output else { taps[app.name] = nil; return }
         if let tap = taps[app.name], tap.processes == app.processes {
             tap.gain.pointee = gain
             return
@@ -110,7 +119,7 @@ struct Panel: View {
         let isMuted = mixer.muted.contains(app.name)
         let volume = Binding<Float>(
             get: { mixer.volumes[app.name] ?? 1 },
-            set: { mixer.volumes[app.name] = $0 < 1 ? $0 : nil; mixer.apply(app) })
+            set: { mixer.volumes[app.name] = $0 < 1 ? $0 : nil; mixer.change(app) })
         return VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(app.name).lineLimit(1)
@@ -120,7 +129,7 @@ struct Panel: View {
             HStack {
                 Button {
                     if isMuted { mixer.muted.remove(app.name) } else { mixer.muted.insert(app.name) }
-                    mixer.apply(app)
+                    mixer.change(app)
                 } label: {
                     Image(systemName: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill").frame(width: 18)
                 }
