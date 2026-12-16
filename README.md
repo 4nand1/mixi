@@ -10,7 +10,7 @@ Per-app volume for macOS, in the menu bar. One slider and one mute button per ap
 
 ## Install
 
-Works on Apple silicon and Intel Macs.
+Built for Apple silicon and Intel. Not yet tested on an Intel Mac.
 
 1. Download `Mixi.zip` from [Releases](../../releases), unzip, move `Mixi.app` to Applications.
 2. The app is not notarized. On first launch macOS blocks it: open **System Settings → Privacy & Security** and click **Open Anyway**.
