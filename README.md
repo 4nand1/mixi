@@ -29,4 +29,11 @@ Early version. Capturing another app's audio has been tested on macOS 26. Not ye
 
 App бүрийн дууг тусад нь тохируулна: menu bar дээрх icon дээр дараад slider-ыг хөдөлгө. Жишээ нь хурлын дууг чанга, хөгжмөө намуун байлгана.
 
+## More small Mac tools
+
+- [TextCrop](https://github.com/4nand1/textcrop): copy text from anywhere on screen
+- [Shahagch](https://github.com/4nand1/shahagch): shrink files to fit an upload limit
+- [Usgeer](https://github.com/4nand1/usgeer): Mongolian amount in words
+- [Bileg](https://github.com/4nand1/bileg): Mongolian lunar calendar
+
 MIT
