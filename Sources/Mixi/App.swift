@@ -5,11 +5,15 @@ func text(_ mn: String, _ en: String) -> String { mongolian ? mn : en }
 
 final class Mixer: ObservableObject {
     @Published var apps: [AudioApp] = []
-    @Published var volumes: [String: Float] = [:]
-    @Published var muted: Set<String> = []
+    @Published var volumes: [String: Float] = [:] { didSet { save() } }
+    @Published var muted: Set<String> = [] { didSet { save() } }
     @Published var error: String?
     private var taps: [String: AppTap] = [:]
     private var output = defaultOutputUID()
+    private var silentSeconds: [String: Int] = [:]
+    /// Set once any tap has heard sound, which proves the capture permission is granted.
+    private var captureWorks = false
+    private var persists = false
 
     /// Sample rows for the README screenshot; touches no audio.
     init(sample: [AudioApp]) {
@@ -18,10 +22,35 @@ final class Mixer: ObservableObject {
     }
 
     init() {
+        volumes = (UserDefaults.standard.dictionary(forKey: "volumes") as? [String: Double] ?? [:]).mapValues { Float($0) }
+        muted = Set(UserDefaults.standard.stringArray(forKey: "muted") ?? [])
+        persists = true
         refresh()
         // ponytail: 1s polling covers new processes and device switches; use property listeners if the lag shows.
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.refresh() }
         RunLoop.main.add(timer, forMode: .common)
+    }
+
+    private func save() {
+        guard persists else { return }
+        UserDefaults.standard.set(volumes.mapValues { Double($0) }, forKey: "volumes")
+        UserDefaults.standard.set(Array(muted), forKey: "muted")
+    }
+
+    /// Without the permission a tap mutes the app and hears nothing, so back off instead of leaving it silent.
+    private func releaseDeafTaps() {
+        for app in apps {
+            guard !captureWorks, app.playing, !muted.contains(app.name), let tap = taps[app.name] else { continue }
+            if tap.inputPeak.pointee > 0 { captureWorks = true; continue }
+            silentSeconds[app.name, default: 0] += 1
+            if silentSeconds[app.name]! >= 5 {
+                silentSeconds[app.name] = 0
+                volumes[app.name] = nil
+                taps[app.name] = nil
+                error = text("Дууг барьж чадсангүй. System Settings → Privacy & Security дотор Mixi-д аудио зөвшөөрөл өгнө үү.",
+                             "No audio captured. Allow Mixi in System Settings → Privacy & Security (audio recording).")
+            }
+        }
     }
 
     func refresh() {
@@ -30,6 +59,7 @@ final class Mixer: ObservableObject {
         let all = audioApps()
         apps = all.filter { $0.playing || volumes[$0.name] != nil || muted.contains($0.name) }
         for name in taps.keys where !apps.contains(where: { $0.name == name }) { taps[name] = nil }
+        releaseDeafTaps()
         apps.forEach(apply)
     }
 
@@ -44,7 +74,6 @@ final class Mixer: ObservableObject {
         taps[app.name] = nil
         do {
             taps[app.name] = try AppTap(processes: app.processes, output: output, gain: gain)
-            error = nil
         } catch let failure as AudioError {
             error = "\(app.name): \(failure.step) (\(failure.status))"
         } catch {}
@@ -60,7 +89,9 @@ struct Panel: View {
                 Text(text("Дуу гаргаж буй app алга", "No app is playing audio")).foregroundStyle(.secondary)
             }
             ForEach(mixer.apps, id: \.name) { app in row(app) }
-            if let error = mixer.error { Text(error).font(.caption).foregroundStyle(.red) }
+            if let error = mixer.error {
+                Text(error).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+            }
             Divider()
             Button(text("Гарах", "Quit")) { NSApp.terminate(nil) }
         }
