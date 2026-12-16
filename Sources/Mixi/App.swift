@@ -1,3 +1,4 @@
+import ServiceManagement
 import SwiftUI
 
 let mongolian = Locale.preferredLanguages.first?.hasPrefix("mn") == true
@@ -93,10 +94,16 @@ struct Panel: View {
                 Text(error).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
             }
             Divider()
+            Toggle(text("Mac асахад нээх", "Open at login"), isOn: openAtLogin)
             Button(text("Гарах", "Quit")) { NSApp.terminate(nil) }
         }
         .padding(14)
         .frame(width: 300)
+    }
+
+    private var openAtLogin: Binding<Bool> {
+        Binding(get: { SMAppService.mainApp.status == .enabled },
+                set: { on in try? on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister() })
     }
 
     private func row(_ app: AudioApp) -> some View {

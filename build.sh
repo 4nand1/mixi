@@ -5,7 +5,8 @@ cd "$(dirname "$0")"
 # Universal: Apple silicon and Intel.
 for arch in arm64 x86_64; do swift build -c release --triple "$arch-apple-macosx14.2"; done
 rm -rf Mixi.app
-mkdir -p Mixi.app/Contents/MacOS
+mkdir -p Mixi.app/Contents/MacOS Mixi.app/Contents/Resources
+cp AppIcon.icns Mixi.app/Contents/Resources/
 lipo -create -output Mixi.app/Contents/MacOS/Mixi \
     .build/arm64-apple-macosx/release/Mixi .build/x86_64-apple-macosx/release/Mixi
 cat > Mixi.app/Contents/Info.plist <<'PLIST'
@@ -13,10 +14,11 @@ cat > Mixi.app/Contents/Info.plist <<'PLIST'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleIdentifier</key><string>mn.mixi.app</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundleName</key><string>Mixi</string>
 <key>CFBundleExecutable</key><string>Mixi</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.1.1</string>
+<key>CFBundleShortVersionString</key><string>0.2.0</string>
 <key>LSMinimumSystemVersion</key><string>14.2</string>
 <key>LSUIElement</key><true/>
 <key>NSAudioCaptureUsageDescription</key><string>Mixi needs app audio to change each app's volume. Nothing is recorded or sent.</string>

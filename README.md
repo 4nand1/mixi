@@ -1,9 +1,12 @@
 # Mixi
 
+<img src="icon.png" width="96" alt="Mixi icon">
+
 Per-app volume for macOS, in the menu bar. One slider and one mute button per app that is playing sound. Nothing else.
 
 ![Mixi](screenshot.png)
 
+- Remembers your volumes and can open at login
 - macOS 14.2+, no dependencies, no driver to install
 - Apps left at 100% are not touched at all
 - English and Mongolian interface
