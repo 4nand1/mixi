@@ -25,15 +25,11 @@ Or build it yourself (Command Line Tools are enough): `./build.sh`
 
 Early version. Capturing another app's audio has been tested on macOS 26. Not yet verified by hand: switching output devices, and sound recovering if Mixi crashes. Please open an issue if something is off.
 
-## Монголоор
-
-App бүрийн дууг тусад нь тохируулна: menu bar дээрх icon дээр дараад slider-ыг хөдөлгө. Жишээ нь хурлын дууг чанга, хөгжмөө намуун байлгана.
-
 ## More small Mac tools
 
 - [TextCrop](https://github.com/4nand1/textcrop): copy text from anywhere on screen
-- [Shahagch](https://github.com/4nand1/shahagch): shrink files to fit an upload limit
-- [Usgeer](https://github.com/4nand1/usgeer): Mongolian amount in words
-- [Bileg](https://github.com/4nand1/bileg): Mongolian lunar calendar
+- [File Shrinker](https://github.com/4nand1/file-shrinker): shrink files to fit an upload limit
+- [Mongolian Amount Writer](https://github.com/4nand1/mongolian-amount-writer): Mongolian amount in words
+- [Mongolian Lunar Calendar](https://github.com/4nand1/mongolian-lunar-calendar): Bileg, the Mongolian lunar calendar
 
 MIT
