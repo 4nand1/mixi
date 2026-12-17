@@ -37,6 +37,7 @@ func defaultOutputUID() -> String? {
 
 struct AudioApp {
     let name: String
+    var path: String? = nil
     var processes: [AudioObjectID]
     var playing: Bool
 }
@@ -51,6 +52,13 @@ func outermostApp(_ path: String) -> String? {
     path.split(separator: "/").first { $0.hasSuffix(".app") }.map { String($0.dropLast(4)) }
 }
 
+/// "/Applications/Google Chrome.app" for any path inside it, helpers included.
+func appBundle(_ path: String) -> String? {
+    let parts = path.split(separator: "/", omittingEmptySubsequences: true)
+    guard let end = parts.firstIndex(where: { $0.hasSuffix(".app") }) else { return nil }
+    return "/" + parts[...end].joined(separator: "/")
+}
+
 func audioApps() -> [AudioApp] {
     var apps: [String: AudioApp] = [:]
     for object in processObjects() {
@@ -62,7 +70,7 @@ func audioApps() -> [AudioApp] {
             ?? NSRunningApplication(processIdentifier: pid)?.localizedName.map(displayName)
         else { continue } // ponytail: daemons without an app are hidden
         let playing = read(object, kAudioProcessPropertyIsRunningOutput, UInt32(0)) != 0
-        apps[name, default: AudioApp(name: name, processes: [], playing: false)].processes.append(object)
+        apps[name, default: AudioApp(name: name, path: appBundle(path), processes: [], playing: false)].processes.append(object)
         if playing { apps[name]?.playing = true }
     }
     return apps.values.sorted { $0.name < $1.name }

@@ -24,6 +24,9 @@ func selftest() {
     guard outermostApp(helper) == "Google Chrome", outermostApp("/usr/bin/afplay") == nil
     else { print("FAIL app name"); exit(1) }
     print("PASS app name")
+    guard appBundle(helper) == "/Applications/Google Chrome.app", appBundle("/usr/bin/afplay") == nil
+    else { print("FAIL app bundle"); exit(1) }
+    print("PASS app bundle")
     guard displayName("Safari Graphics and Media") == "Safari", displayName("Music") == "Music"
     else { print("FAIL helper name"); exit(1) }
     print("PASS helper name")

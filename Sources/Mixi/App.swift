@@ -115,13 +115,18 @@ struct Panel: View {
                 set: { on in try? on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister() })
     }
 
+    private func icon(_ app: AudioApp) -> NSImage {
+        app.path.map { NSWorkspace.shared.icon(forFile: $0) } ?? NSWorkspace.shared.icon(for: .application)
+    }
+
     private func row(_ app: AudioApp) -> some View {
         let isMuted = mixer.muted.contains(app.name)
         let volume = Binding<Float>(
             get: { mixer.volumes[app.name] ?? 1 },
             set: { mixer.volumes[app.name] = $0 < 1 ? $0 : nil; mixer.change(app) })
         return VStack(alignment: .leading, spacing: 4) {
-            HStack {
+            HStack(spacing: 6) {
+                Image(nsImage: icon(app)).resizable().frame(width: 18, height: 18)
                 Text(app.name).lineLimit(1)
                 Spacer()
                 Text("\(Int((volume.wrappedValue * 100).rounded()))%").monospacedDigit().foregroundStyle(.secondary)
@@ -155,7 +160,8 @@ struct MixiApp: App {
 @MainActor func snapshot(to path: String) {
     _ = NSApplication.shared
     NSApp.appearance = NSAppearance(named: .aqua)
-    let sample = ["Google Chrome", "Music", "Zoom"].map { AudioApp(name: $0, processes: [], playing: true) }
+    let sample = [("Google Chrome", "/Applications/Google Chrome.app"), ("Music", "/System/Applications/Music.app"),
+                  ("Podcasts", "/System/Applications/Podcasts.app")].map { AudioApp(name: $0.0, path: $0.1, processes: [], playing: true) }
     let view = NSHostingView(rootView: Panel(mixer: Mixer(sample: sample)).background(Color(nsColor: .windowBackgroundColor)))
     view.frame.size = view.fittingSize
     let window = NSWindow(contentRect: view.frame, styleMask: .borderless, backing: .buffered, defer: false)
