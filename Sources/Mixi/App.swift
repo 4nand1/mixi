@@ -96,15 +96,23 @@ struct Panel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if mixer.apps.isEmpty {
-                Text(text("Дуу гаргаж буй app алга", "No app is playing audio")).foregroundStyle(.secondary)
+                VStack(spacing: 4) {
+                    Image(systemName: "speaker.slash").font(.title2)
+                    Text(text("Дуу гаргаж буй app алга", "No app is playing audio"))
+                    Text(text("Хөгжим эсвэл видео асаахад энд гарна", "Start music or a video and it shows up here")).font(.caption)
+                }
+                .foregroundStyle(.secondary).frame(maxWidth: .infinity)
             }
             ForEach(mixer.apps, id: \.name) { app in row(app) }
             if let error = mixer.error {
                 Text(error).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
             }
             Divider()
-            Toggle(text("Mac асахад нээх", "Open at login"), isOn: openAtLogin)
-            Button(text("Гарах", "Quit")) { NSApp.terminate(nil) }
+            HStack {
+                Toggle(text("Mac асахад нээх", "Open at login"), isOn: openAtLogin).toggleStyle(.switch).controlSize(.small)
+                Spacer()
+                Button(text("Гарах", "Quit")) { NSApp.terminate(nil) }.buttonStyle(.borderless)
+            }
         }
         .padding(14)
         .frame(width: 300)
@@ -129,7 +137,9 @@ struct Panel: View {
                 Image(nsImage: icon(app)).resizable().frame(width: 18, height: 18)
                 Text(app.name).lineLimit(1)
                 Spacer()
-                Text("\(Int((volume.wrappedValue * 100).rounded()))%").monospacedDigit().foregroundStyle(.secondary)
+                Button("\(Int((volume.wrappedValue * 100).rounded()))%") { volume.wrappedValue = 1 }
+                    .buttonStyle(.borderless).monospacedDigit().foregroundStyle(.secondary)
+                    .help(text("100% болгох", "Reset to 100%"))
             }
             HStack {
                 Button {
