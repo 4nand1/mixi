@@ -1,3 +1,4 @@
+import CoreAudio
 import ServiceManagement
 import SwiftUI
 
@@ -14,12 +15,17 @@ final class Mixer: ObservableObject {
     private var silentSeconds: [String: Int] = [:]
     /// Apps left alone after hearing nothing from them. Their saved volume stays; moving the slider retries.
     private var deaf: Set<String> = []
+    /// The processes a tap could not be made for. Trying the same ones every second would only keep creating audio devices.
+    private var failed: [String: [AudioObjectID]] = [:]
+    /// Replaced by the self-test, which must not touch audio.
+    var makeTap: ([AudioObjectID], String, Float) throws -> AppTap = { try AppTap(processes: $0, output: $1, gain: $2) }
     /// Set once any tap has heard sound, which proves the capture permission is granted.
     private var captureWorks = false
     private var persists = false
 
     /// Sample rows for the README screenshot; touches no audio.
-    init(sample: [AudioApp]) {
+    init(sample: [AudioApp], output: String? = nil) {
+        if let output { self.output = output }
         apps = sample
         volumes = [sample.first?.name ?? "": 0.3]
     }
@@ -58,9 +64,15 @@ final class Mixer: ObservableObject {
 
     func refresh() {
         let current = defaultOutputUID()
-        if current != output { output = current; taps = [:] }
+        if current != output {
+            output = current
+            taps = [:]
+            failed = [:]
+        }
         let all = audioApps()
-        apps = all.filter { $0.playing || volumes[$0.name] != nil || muted.contains($0.name) }
+        let shown = all.filter { $0.playing || volumes[$0.name] != nil || muted.contains($0.name) }
+        // Publishing redraws the panel, so only when something changed.
+        if shown != apps { apps = shown }
         for name in taps.keys where !apps.contains(where: { $0.name == name }) { taps[name] = nil }
         releaseDeafTaps()
         apps.forEach(apply)
@@ -69,6 +81,7 @@ final class Mixer: ObservableObject {
     /// The user touched this app's controls, so try again.
     func change(_ app: AudioApp) {
         deaf.remove(app.name)
+        failed[app.name] = nil
         error = nil
         apply(app)
     }
@@ -82,9 +95,12 @@ final class Mixer: ObservableObject {
             return
         }
         taps[app.name] = nil
+        guard failed[app.name] != app.processes else { return }
         do {
-            taps[app.name] = try AppTap(processes: app.processes, output: output, gain: gain)
+            taps[app.name] = try makeTap(app.processes, output, gain)
+            if failed.removeValue(forKey: app.name) != nil { error = nil }
         } catch let failure as AudioError {
+            failed[app.name] = app.processes
             error = "\(app.name): \(failure.step) (\(failure.status))"
         } catch {}
     }
