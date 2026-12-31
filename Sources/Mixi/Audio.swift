@@ -35,7 +35,7 @@ func defaultOutputUID() -> String? {
 
 // MARK: - Apps
 
-struct AudioApp {
+struct AudioApp: Equatable {
     let name: String
     var path: String? = nil
     var processes: [AudioObjectID]

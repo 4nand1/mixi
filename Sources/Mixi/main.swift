@@ -30,6 +30,19 @@ func selftest() {
     guard displayName("Safari Graphics and Media") == "Safari", displayName("Music") == "Music"
     else { print("FAIL helper name"); exit(1) }
     print("PASS helper name")
+
+    var app = AudioApp(name: "Player", processes: [1, 2], playing: true), tries = 0
+    let mixer = Mixer(sample: [app], output: "none")
+    mixer.makeTap = { _, _, _ in tries += 1; throw AudioError(step: "create tap", status: -1) }
+    for _ in 0 ..< 3 { mixer.apply(app) }
+    guard tries == 1, mixer.error != nil else { print("FAIL a failed tap is tried once: \(tries)"); exit(1) }
+    print("PASS a failed tap is not tried every second")
+    app.processes = [1, 2, 3]
+    mixer.apply(app)
+    guard tries == 2 else { print("FAIL new process retries: \(tries)"); exit(1) }
+    mixer.change(app)
+    guard tries == 3 else { print("FAIL slider retries: \(tries)"); exit(1) }
+    print("PASS a new process or the slider tries again")
 }
 
 let arguments = CommandLine.arguments
